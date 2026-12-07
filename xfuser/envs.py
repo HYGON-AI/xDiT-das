@@ -1,3 +1,5 @@
+# Modified by Hygon Information Technology Co., Ltd., 2026.
+
 import os
 import torch
 import diffusers
@@ -150,7 +152,7 @@ def get_torch_distributed_backend() -> str:
     elif _is_npu():
         return "hccl"
     else:
-        raise NotImplementedError("No Accelerators(AMD/NV/MTT GPU, AMD MI instinct accelerators) available")
+        raise NotImplementedError("No supported accelerator available")
 
 
 def get_platform() -> str:

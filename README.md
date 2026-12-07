@@ -9,6 +9,15 @@
 
 </div>
 
+## Upstream attribution
+
+This repository is based on the `main` branch of xDiT at commit
+`ab7076f83c23ef0007c991634298997aae2d800e`. The upstream comparison commit
+for the compliance review is `21ed49446e4cf84ac7e29998b9944931238abc88`.
+The upstream license is Apache-2.0. [xDiT upstream](https://github.com/xdit-project/xDiT) · [License](LICENSE.txt)
+
+Modified by Hygon Information Technology Co., Ltd.
+
 <h2 id="meet-xdit">xDiT</h2>
 
 xDiT runs image, video, and audiovisual diffusion models on one or more devices.
