@@ -10,6 +10,7 @@ from types import MethodType, SimpleNamespace
 
 import numpy as np
 import torch
+from torch.distributed.fsdp import FullyShardedDataParallel
 
 from xfuser.core.attention import registry as attention_registry
 from xfuser.core.attention.backends.aiter_mha_v4.spec import (
@@ -744,6 +745,17 @@ class xFuserMiniMaxH3Model(MiniMaxH3TextEncoderMixin, xFuserModel):
 
     def _post_load_and_state_initialization(self, input_args: dict) -> None:
         super()._post_load_and_state_initialization(input_args)
+        transformer = getattr(self.pipe, self._transformer_component_name)
+        if isinstance(transformer, FullyShardedDataParallel):
+            # Diffusers filters the packed layout fields against the forward
+            # signature. Expose the model signature while running FSDP's forward.
+            sharded_forward = transformer.forward
+
+            @functools.wraps(transformer.module.forward, assigned=(), updated=())
+            def forward(*args, **kwargs):
+                return sharded_forward(*args, **kwargs)
+
+            transformer.forward = forward
         if self.loader.replicated_broadcast_load():
             self.pipe.transformer.fuse_qkv_projections()
         # Under a Sol backend the token refiner runs on dense AITER (see the transformer wrapper).

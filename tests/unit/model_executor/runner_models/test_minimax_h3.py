@@ -2026,6 +2026,55 @@ def test_minimax_h3_ref2va_runtime_state_uses_ref_transformer():
     assert not hasattr(model.pipe, "transformer")
 
 
+def test_minimax_h3_fsdp_forwards_denoiser_layout(monkeypatch):
+    from diffusers.modular_pipelines.minimax_h3.denoise import MiniMaxH3LoopDenoiser
+    from xfuser.model_executor.models.runner_models import minimax_h3
+    from xfuser.model_executor.models.runner_models.base_model import xFuserModel
+
+    calls = []
+
+    class Transformer(torch.nn.Module):
+        def forward(self, *, token_tags, position_ids, video_indices, audio_indices, text_indices, **kwargs):
+            calls.append((token_tags, position_ids, video_indices, audio_indices, text_indices))
+            return kwargs["hidden_states"], kwargs["audio_hidden_states"]
+
+    class FSDP(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.module = Transformer()
+
+        def forward(self, *args, **kwargs):
+            calls.append("fsdp")
+            return self.module(*args, **kwargs)
+
+    monkeypatch.setattr(minimax_h3, "FullyShardedDataParallel", FSDP)
+    monkeypatch.setattr(minimax_h3, "get_runtime_state", lambda: SimpleNamespace(selected_attention_backends=lambda: []))
+    monkeypatch.setattr(xFuserModel, "_post_load_and_state_initialization", lambda self, input_args: None)
+    model = object.__new__(minimax_h3.xFuserMiniMaxH3Model)
+    model.loader = SimpleNamespace(replicated_broadcast_load=lambda: False)
+    transformer = FSDP()
+    model.pipe = SimpleNamespace(transformer=transformer)
+
+    inputs = _tiny_inputs("cpu")
+    layout_keys = ("token_tags", "position_ids", "video_indices", "audio_indices", "text_indices")
+    state = SimpleNamespace(
+        latents=inputs["hidden_states"][0],
+        audio_latents=inputs["audio_hidden_states"][0],
+        prompt_embeds=inputs["encoder_hidden_states"],
+        row_timestep_plan=[(inputs["timestep"], inputs["timestep_indices"])],
+        denoiser_input_fields={key: inputs[key] for key in layout_keys},
+        attention_kwargs=None,
+    )
+
+    model._post_load_and_state_initialization({})
+    _, result = MiniMaxH3LoopDenoiser()(model.pipe, state, i=0, t=inputs["timestep"][0])
+
+    assert model.pipe.transformer is transformer
+    assert calls == ["fsdp", tuple(inputs[key] for key in layout_keys)]
+    torch.testing.assert_close(result.noise_pred, inputs["hidden_states"])
+    torch.testing.assert_close(result.audio_noise_pred, inputs["audio_hidden_states"])
+
+
 def test_minimax_h3_compile_preserves_forward_signature(monkeypatch):
     from xfuser.envs import PACKAGES_CHECKER
     from xfuser.model_executor.models.runner_models.minimax_h3 import (
