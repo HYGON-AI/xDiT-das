@@ -18,6 +18,8 @@ The upstream license is Apache-2.0. [xDiT upstream](https://github.com/xdit-proj
 
 Modified by Hygon Information Technology Co., Ltd.
 
+For third-party sources, versions, and licenses, see the [Third-Party Notices](THIRD_PARTY_NOTICES.md).
+
 <h2 id="meet-xdit">xDiT</h2>
 
 xDiT runs image, video, and audiovisual diffusion models on one or more devices.
