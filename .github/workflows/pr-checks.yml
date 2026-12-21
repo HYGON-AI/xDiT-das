@@ -52,7 +52,8 @@ jobs:
       - name: Install CPU test environment
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch<2.16"
+          python -m pip install "yunchang==0.6.0" "cache-dit==1.5.9"
           python -m pip install -e ".[test]"
       - name: Run unit tests
         run: python -m pytest tests/unit -m "not accelerator"
@@ -81,7 +82,8 @@ jobs:
       - name: Install CPU test environment
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch<2.16"
+          python -m pip install "yunchang==0.6.0" "cache-dit==1.5.9"
           python -m pip install -e ".[test]"
       - name: Run CPU integration tests
         run: python -m pytest tests/integration/cpu -m "not accelerator"
