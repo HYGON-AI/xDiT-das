@@ -280,7 +280,7 @@ class PackagesEnvChecker:
         except:
             if _is_hip():
                 logger.warning(
-                    'Using AMD GPUs, but library "aiter" is not installed, defaulting to other attention mechanisms'
+                    'Using HCU GPUs, but library "aiter" is not installed, defaulting to other attention mechanisms'
                 )
             return False
 
